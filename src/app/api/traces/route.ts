@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 
 import { createClient as createServerClient } from '@/utils/supabase/server'
 import { createAdminClient } from "@/utils/supabase/admin";
+import { getSessionAccess } from "@/utils/sharing/access";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 5000;
@@ -83,10 +84,25 @@ export async function GET(req: NextRequest) {
     .select("*", {
       count: 'exact'
     })
-    .eq("user_id", userId)
 
   if (sessionId) {
-    query = query.eq("session_id", sessionId);
+    // One session: allowed for its owner or anyone it's shared with.
+    const access = await getSessionAccess(admin, userId, sessionId);
+
+    if (!access) {
+      return NextResponse.json(
+        { error: "Session not found" },
+        { status: 404 },
+      );
+    }
+
+    // Only the owner's traces, so nobody else's uploads can appear in it.
+    query = query
+      .eq("session_id", sessionId)
+      .eq("user_id", access.ownerId);
+  } else {
+    // No session given: only the caller's own traces.
+    query = query.eq("user_id", userId);
   }
 
   query = query

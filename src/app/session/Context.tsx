@@ -4,9 +4,19 @@ import { useSearchParams } from "next/navigation";
 import type { Session } from "@/types/session";
 
 
+export type SessionGroup = {
+  id: string;
+  name: string;
+  sessionCount: number;
+};
+
 type SessionContextValue = {
   sessions: Session[];
   setSessions: (sessions: Session[]) => void;
+  // Sharing: the owner's groups, and whether this view is read-only (shared with me).
+  groups: SessionGroup[];
+  refreshGroups: () => Promise<void>;
+  readOnly: boolean;
 };
 
 export const SessionContext =

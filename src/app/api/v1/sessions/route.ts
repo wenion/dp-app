@@ -70,6 +70,9 @@ function toSession(row: SessionRow): Session {
     uploadStatus: row.upload_status,
 
     urls: row.urls ?? [],
+
+    // Used by the web sidebar to list sessions under their group.
+    groupId: row.group_id ?? null,
   };
 }
 
@@ -83,6 +86,28 @@ export async function POST(req: Request) {
   const session: Session = await req.json();
 
   const admin = await createAdminClient();
+
+  // The upsert below overwrites by client_id, so refuse an id that already
+  // belongs to someone else (e.g. a session that was shared with the caller).
+  const { data: existing, error: lookupError } = await admin
+    .from("sessions")
+    .select("user_id")
+    .eq("client_id", session.clientId)
+    .maybeSingle();
+
+  if (lookupError) {
+    return NextResponse.json(
+      { error: lookupError.message },
+      { status: 500 }
+    );
+  }
+
+  if (existing && existing.user_id !== userId) {
+    return NextResponse.json(
+      { error: "Session not found" },
+      { status: 404 }
+    );
+  }
 
   const { data, error } = await admin
     .from("sessions")

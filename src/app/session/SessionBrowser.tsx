@@ -5,6 +5,8 @@ import {
   usePathname,
 } from "next/navigation";
 
+import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +27,7 @@ import {
 } from "@/components/ui/select";
 
 import { useSession, useSelectedSession } from "./Context";
+import { GroupHeader } from "./sharing/GroupControls";
 
 import type { Session } from "@/types/session";
 
@@ -45,7 +48,10 @@ export function SessionBrowser() {
 
   const clientId = searchParams.get("clientId");
 
-  const { sessions, setSessions } = useSession();
+  const { sessions, setSessions, groups } = useSession();
+
+  // Groups the user has folded away in the list ("none" = Ungrouped).
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const selectedSession = useSelectedSession();
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -151,13 +157,45 @@ export function SessionBrowser() {
     );
   }, [sessions, status]);
 
+  // List rows: each group's header followed by its sessions, ungrouped last.
+  // With no groups at all, it's just the plain session list.
+  type Row =
+    | { kind: "header"; key: string; group: (typeof groups)[number] | null; count: number }
+    | { kind: "session"; session: Session };
+
+  const rows = useMemo<Row[]>(() => {
+    if (!groups.length) {
+      return filteredSessions.map(session => ({ kind: "session", session }));
+    }
+
+    const sections = [
+      ...groups.map(g => ({ key: g.id, group: g, items: filteredSessions.filter(s => s.groupId === g.id) })),
+      { key: "none", group: null, items: filteredSessions.filter(s => !groups.some(g => g.id === s.groupId)) },
+    ];
+
+    return sections
+      .filter(section => section.items.length > 0)
+      .flatMap(({ key, group, items }) => [
+        { kind: "header" as const, key, group, count: items.length },
+        ...(collapsed.has(key) ? [] : items.map(session => ({ kind: "session" as const, session }))),
+      ]);
+  }, [filteredSessions, groups, collapsed]);
+
+  const toggleCollapsed = (key: string) =>
+    setCollapsed(current => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
   useEffect(() => {
     if (!sessions.length || !clientId) {
       return;
     }
 
-    const index = filteredSessions.findIndex(
-      (s) => s.clientId === clientId
+    const index = rows.findIndex(
+      (row) => row.kind === "session" && row.session.clientId === clientId
     );
 
     if (index === -1) {
@@ -166,23 +204,23 @@ export function SessionBrowser() {
 
     setPage(Math.floor(index / pageSize) + 1);
   }, [
-    filteredSessions,
+    rows,
     clientId,
     pageSize,
   ]);
 
-  const pagedSessions = useMemo(() => {
+  const pagedRows = useMemo(() => {
     const start = (page - 1) * pageSize;
 
-    return filteredSessions.slice(
+    return rows.slice(
       start,
       start + pageSize
     );
-  }, [filteredSessions, page, pageSize]);
+  }, [rows, page, pageSize]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredSessions.length / pageSize)
+    Math.ceil(rows.length / pageSize)
   );
 
   const visiblePages = useMemo(() => {
@@ -223,8 +261,11 @@ export function SessionBrowser() {
             Sessions
           </h2>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="flex justify-between text-xs text-muted-foreground">
             Browse recorded sessions
+            <Link href="/session/shared" className="text-violet-600 hover:underline">
+              Shared with me
+            </Link>
           </p>
         </div>
 
@@ -323,7 +364,7 @@ export function SessionBrowser() {
 
           {!loading &&
             !error &&
-            pagedSessions.length === 0 && (
+            pagedRows.length === 0 && (
               <div className="px-4 py-8 text-center text-sm text-muted-foreground">
                 No sessions found.
               </div>
@@ -331,7 +372,20 @@ export function SessionBrowser() {
 
           {!loading &&
             !error &&
-            pagedSessions.map(session => {
+            pagedRows.map(row => {
+              if (row.kind === "header") {
+                return (
+                  <GroupHeader
+                    key={`header-${row.key}`}
+                    group={row.group}
+                    count={row.count}
+                    collapsed={collapsed.has(row.key)}
+                    onToggle={() => toggleCollapsed(row.key)}
+                  />
+                );
+              }
+
+              const { session } = row;
               const isSelected =
                 selectedSession?.clientId ===
                 session.clientId;

@@ -6,6 +6,7 @@ import { transformation } from "./transformation";
 
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from "@/utils/supabase/admin";
+import { ownsAllSessions } from "@/utils/sharing/server";
 
 function getBearerToken(req: Request): string | null {
   const auth = req.headers.get("authorization");
@@ -152,6 +153,19 @@ export async function POST(req: Request) {
   );
 
   const admin = await createAdminClient();
+
+  /* ---------------------- Session ownership guard --------------------- */
+  // Traces may only be attached to the caller's own sessions.
+  const sessionIds = [
+    ...new Set(rows.map((r) => r.session_id).filter((id): id is string => !!id)),
+  ];
+
+  if (sessionIds.length && !(await ownsAllSessions(admin, userId!, sessionIds))) {
+    return NextResponse.json(
+      { error: "One or more sessions not found" },
+      { status: 404 },
+    );
+  }
 
   const { data, error } = await admin
     .from("raw_traces")

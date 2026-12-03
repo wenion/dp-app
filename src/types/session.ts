@@ -20,6 +20,8 @@ export interface Session {
   uploadStatus: UploadStatus;
 
   urls?: string[];
+
+  groupId?: string | null;
 };
 
 export type SessionRow = {
@@ -39,4 +41,6 @@ export type SessionRow = {
   upload_status: Session["uploadStatus"];
 
   urls: string[] | null;
+
+  group_id?: string | null;
 };
