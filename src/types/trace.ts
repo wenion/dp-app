@@ -30,4 +30,5 @@ export type TraceRow = {
   version: string | null;
   session_id: string | null;
   sequence: string | null;
+  source_sequence: number | null;
 };

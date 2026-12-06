@@ -148,6 +148,7 @@ export async function POST(req: Request) {
     tab_id: p.tabId ?? null,
     window_id: p.windowId ?? null,
     sequence: p.sequence ?? null,
+    source_sequence: p.sourceSequence ?? null,
     })
   );
 

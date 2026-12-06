@@ -53,6 +53,7 @@ export type RawTraceRow = {
   tab_id: number | null;
   window_id: number | null;
   sequence: number | null;
+  source_sequence: number | null;
 };
 
 export type UserEvent = {

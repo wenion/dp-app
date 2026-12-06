@@ -161,6 +161,7 @@ export function transformation(
 
       session_id: trace.session_id,
       sequence: trace.sequence,
+      source_sequence: trace.source_sequence,
 
       version
     };

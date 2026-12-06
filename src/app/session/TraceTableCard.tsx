@@ -91,7 +91,8 @@ export function TraceTableCard() {
     | "value"
     | "state"
     | "start"
-    | "end";
+    | "end"
+    | "source_sequence";
 
   const [columns, setColumns] = useState<
     Record<ColumnKey, boolean>
@@ -104,6 +105,7 @@ export function TraceTableCard() {
     state: true,
     start: false,
     end: false,
+    source_sequence: false,
   });
 
   const toggleColumn = (
@@ -353,6 +355,7 @@ export function TraceTableCard() {
                   ["state", "State"],
                   ["start", "Start"],
                   ["end", "End"],
+                  ["source_sequence", "Sequence"],
                 ] as const
               ).map(([key, label]) => (
                 <DropdownMenuCheckboxItem
@@ -388,7 +391,7 @@ export function TraceTableCard() {
 
         {/* Table */}
         <div className="min-h-0 flex-1">
-          <ScrollArea className="h-full">
+          <ScrollArea className="h-full [&_[data-slot=table-container]]:overflow-visible">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-background">
                 <TableRow>
@@ -454,6 +457,12 @@ export function TraceTableCard() {
                   {columns.end && (
                     <TableHead className="w-20">
                       End
+                    </TableHead>
+                  )}
+
+                  {columns.source_sequence && (
+                    <TableHead className="w-20">
+                      Source Sequence
                     </TableHead>
                   )}
                 </TableRow>
@@ -566,6 +575,12 @@ export function TraceTableCard() {
                           {columns.end && (
                             <TableCell className="font-mono text-xs">
                               {trace.end_position ?? "-"}
+                            </TableCell>
+                          )}
+
+                          {columns.source_sequence && (
+                            <TableCell className="font-mono text-xs">
+                              {trace.source_sequence ?? "-"}
                             </TableCell>
                           )}
                         </TableRow>
