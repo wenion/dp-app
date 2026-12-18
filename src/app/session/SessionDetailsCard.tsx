@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 
-import { useSelectedSession } from "./Context";
+import { useSelectedSession, useSession } from "./Context";
+import { SessionActions } from "./sharing/GroupControls";
 
 function formatDuration(
   startedAt: number,
@@ -39,6 +40,7 @@ function formatDuration(
 export function SessionDetailsCard() {
   const selectedSession =
     useSelectedSession();
+  const { readOnly } = useSession();
 
   if (!selectedSession) {
     return null;
@@ -76,6 +78,12 @@ export function SessionDetailsCard() {
         <Badge className="shrink-0">
           {uploadStatus}
         </Badge>
+
+        {readOnly && (
+          <Badge className="shrink-0 bg-violet-100 text-violet-700">
+            View only
+          </Badge>
+        )}
       </div>
 
       {/* Metadata */}
@@ -149,6 +157,8 @@ export function SessionDetailsCard() {
           </span>
         </div>
       </div>
+
+      {!readOnly && <SessionActions />}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   SettingsIcon,
   User as UserIcon,
   Database as DatabaseIcon,
+  Share2 as ShareIcon,
   ChevronUp as ChevronUpIcon,
   MonitorDot as MonitorDotIcon,
   ShieldCheck as ShieldCheckIcon,
@@ -141,6 +142,13 @@ export function UserInfo({
               <DatabaseIcon />
               View data
             </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="p-2 text-base cursor-pointer text-[#4B5563] dark:text-dark-6 [&>*]:cursor-pointer"
+            onSelect={() => router.push("/session/shared")}
+          >
+            <ShareIcon />
+            Shared with me
           </DropdownMenuItem>
           {isAdmin && (
             <DropdownMenuItem
